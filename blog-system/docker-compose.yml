@@ -1,0 +1,49 @@
+version: '3.8'
+
+services:
+  mongo:
+    image: mongo:6.0
+    container_name: blog-mongo
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    environment:
+      MONGO_INITDB_DATABASE: blogdb
+    networks:
+      - blog-network
+
+  backend:
+    build: ./backend
+    container_name: blog-backend
+    ports:
+      - "3001:3001"
+    environment:
+      - PORT=3001
+      - MONGODB_URI=mongodb://mongo:27017/blogdb
+      - JWT_SECRET=your_jwt_secret_key_here
+      - NODE_ENV=production
+    depends_on:
+      - mongo
+    volumes:
+      - backend_uploads:/app/uploads
+    networks:
+      - blog-network
+
+  frontend:
+    build: ./frontend
+    container_name: blog-frontend
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+    networks:
+      - blog-network
+
+volumes:
+  mongo_data:
+  backend_uploads:
+
+networks:
+  blog-network:
+    driver: bridge
